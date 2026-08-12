@@ -1,0 +1,34 @@
+# Dependencies & build output
+node_modules/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs & OS
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment / secrets — keep keys out of git
+.env
+.env.*
+!.env.example
+
+# Credential / secret file patterns
+*.pem
+*.p12
+*.key
+credentials.json
+service-account*.json
+google-services.json
+
+# Editor / local tooling
+.vscode/
+.idea/
+*.local
+
+# Vercel
+.vercel

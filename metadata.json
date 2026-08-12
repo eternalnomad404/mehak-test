@@ -1,0 +1,6 @@
+{
+  "name": "Task Management",
+  "description": "A minimal, modern AI-powered task management prototype with dynamic summary insights and task tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
