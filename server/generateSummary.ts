@@ -1,5 +1,6 @@
-import {GoogleGenAI} from '@google/genai';
 import type {Task, AISummaryData} from '../src/types';
+
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
 function isOverdue(dateString: string, completed: boolean): boolean {
   if (completed || !dateString) return false;
@@ -42,15 +43,25 @@ function extractJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
+function extractGeminiText(payload: unknown): string {
+  const candidates = (payload as {candidates?: Array<{content?: {parts?: Array<{text?: string}>}}>})
+    ?.candidates;
+  const parts = candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .map((part) => part.text ?? '')
+    .join('')
+    .trim();
+}
+
 export async function generateGeminiSummary(tasks: Task[]): Promise<AISummaryData> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not set. Add it in .env locally or as a Vercel environment variable.');
+    throw new Error(
+      'GEMINI_API_KEY is missing on the server. Set it in Vercel → Project → Settings → Environment Variables, then Redeploy.',
+    );
   }
 
   const stats = computeStats(tasks);
-  const ai = new GoogleGenAI({apiKey});
-
   const taskPayload = tasks.map((t) => ({
     title: t.title,
     description: t.description,
@@ -77,12 +88,37 @@ Rules:
 Tasks JSON:
 ${JSON.stringify(taskPayload)}`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const geminiResponse = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      contents: [{role: 'user', parts: [{text: prompt}]}],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+      },
+    }),
   });
 
-  const text = response.text?.trim() ?? '';
+  const raw = await geminiResponse.text();
+  let payload: unknown;
+  try {
+    payload = raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error(`Gemini returned non-JSON (${geminiResponse.status}): ${raw.slice(0, 180)}`);
+  }
+
+  if (!geminiResponse.ok) {
+    const apiError =
+      (payload as {error?: {message?: string}})?.error?.message ||
+      raw.slice(0, 180) ||
+      `HTTP ${geminiResponse.status}`;
+    throw new Error(`Gemini API error: ${apiError}`);
+  }
+
+  const text = extractGeminiText(payload);
   const parsed = extractJsonObject(text);
   if (!parsed) {
     throw new Error('Gemini returned an unparseable response');

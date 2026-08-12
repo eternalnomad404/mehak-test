@@ -95,7 +95,16 @@ export async function fetchAISummary(tasks: Task[]): Promise<AISummaryData> {
     body: JSON.stringify({tasks}),
   });
 
-  const data = (await response.json()) as AISummaryData & {error?: string};
+  const raw = await response.text();
+  let data: AISummaryData & {error?: string};
+  try {
+    data = raw ? (JSON.parse(raw) as AISummaryData & {error?: string}) : ({} as AISummaryData);
+  } catch {
+    throw new Error(
+      raw.trim().slice(0, 220) || `AI summary request failed (${response.status})`,
+    );
+  }
+
   if (!response.ok) {
     throw new Error(data.error || `AI summary request failed (${response.status})`);
   }
