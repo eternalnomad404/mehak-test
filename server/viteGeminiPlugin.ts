@@ -14,10 +14,11 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.statusCode = status;
-  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(body));
 }
 
+/** Local-only /api/ai-summary for `npm run dev` (Vercel uses api/ai-summary.ts Edge function). */
 export function viteGeminiPlugin(): Plugin {
   return {
     name: 'vite-gemini-ai-summary',
